@@ -520,7 +520,7 @@ flair-export eval_metrics.json --merge
 - **Malformed existing JSON**:
   - In **replace** mode (`merge=False`): cleanly overwrites the corrupt file.
   - In **merge** mode (`merge=True`): raises `ValueError` / exits `1` rather than silently discarding existing data.
-- **Workspace discovery**: Walks upward from `cwd` (like Git locates `.git`) to find `.flair/`, so running `python scripts/train.py` from a subdirectory inside your repo works automatically. Pass `repo_dir=` / `--repo-dir` to target a specific directory (no walk-up).
+- **Workspace discovery**: Walks upward from `cwd` (like Git locates `.git`) to find `.flair/`, so running `python scripts/train.py` from a subdirectory inside your repo works automatically. It skips the global user config directory (`~/.flair`) so running outside a Flair repo never pollutes your global Flair config. Pass `repo_dir=` / `--repo-dir` to target a specific directory (no walk-up).
 - **Missing `.flair/` safety**: When neither `.flair/` nor `out=` is present, warns non-fatally and returns `None` (CLI exits `0`) so long training runs do not fail at the last line. Pass `strict=True` / `--strict` to fail loudly in CI pipelines. No fallback file is ever created automatically.
 
 ---

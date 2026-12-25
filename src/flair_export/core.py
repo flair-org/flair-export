@@ -161,20 +161,52 @@ def validate_metrics(metrics: Mapping[str, Any]) -> dict[str, Any]:
     return cleaned
 
 
+def _is_flair_repo_dir(candidate: Path) -> bool:
+    """Return True if ``candidate`` is a Flair repository ``.flair`` directory.
+
+    Skips the global user config directory (``~/.flair``) and any unreadable
+    parent directories, as well as global-config-only directories containing
+    ``config.yaml`` without repository metadata (``repo.json`` or ``HEAD``).
+    """
+    try:
+        if not candidate.is_dir():
+            return False
+    except OSError:
+        return False
+
+    try:
+        home_flair = (Path.home() / FLAIR_DIRNAME).resolve()
+        if candidate.resolve() == home_flair:
+            return False
+    except (OSError, RuntimeError):
+        pass
+
+    try:
+        has_repo_marker = (candidate / "repo.json").is_file() or (candidate / "HEAD").is_file()
+        has_global_config = (candidate / "config.yaml").is_file()
+        if has_global_config and not has_repo_marker:
+            return False
+    except OSError:
+        return False
+
+    return True
+
+
 def find_flair_dir(repo_dir: str | Path | None = None) -> Path | None:
     """Locate the .flair directory.
 
     If ``repo_dir`` is provided, checks ``<repo_dir>/.flair`` directly.
-    Otherwise walks upward from the current working directory.
+    Otherwise walks upward from the current working directory while skipping
+    the global user config directory (``~/.flair``).
     """
     if repo_dir is not None:
         candidate = Path(repo_dir).expanduser().resolve() / FLAIR_DIRNAME
-        return candidate if candidate.is_dir() else None
+        return candidate if _is_flair_repo_dir(candidate) else None
 
     current = Path.cwd().resolve()
     for directory in (current, *current.parents):
         candidate = directory / FLAIR_DIRNAME
-        if candidate.is_dir():
+        if _is_flair_repo_dir(candidate):
             return candidate
     return None
 

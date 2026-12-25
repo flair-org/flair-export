@@ -165,6 +165,25 @@ def test_missing_repo_warns_non_fatally_by_default(
     assert not (tmp_path / "metrics.json").exists()
 
 
+def test_skips_global_home_flair_config_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    fake_home = tmp_path / "home"
+    (fake_home / ".flair").mkdir(parents=True)
+    (fake_home / ".flair" / "config.yaml").write_text("api_base_url: http://localhost\n", encoding="utf-8")
+    project = fake_home / "projects" / "exp1"
+    project.mkdir(parents=True)
+
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: fake_home))
+    monkeypatch.chdir(project)
+
+    with pytest.warns(RuntimeWarning, match="No .flair directory found"):
+        result = export_metrics(accuracy=0.9)
+
+    assert result is None
+    assert not (fake_home / ".flair" / "metrics.json").exists()
+
+
 def test_missing_repo_raises_in_strict_mode(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.chdir(tmp_path)
 
